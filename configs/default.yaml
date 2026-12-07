@@ -1,0 +1,73 @@
+# Default config for every entry point. Override any key from the command line:
+#   python -m vjepa_vla.run_probes --set encoder.name=dinov2 data.max_files=8 seed=1
+
+seed: 0
+device: auto            # auto | cuda | cpu
+output_dir: runs
+
+encoder:
+  name: vjepa2          # siglip | dinov2 | vjepa2   (native = SmolVLA's own SigLIP, train_smolvla only)
+  checkpoint: null      # path to a fine-tuned encoder, e.g. runs/vjepa2_ft_s0/vjepa2_ft
+  tag: base             # label used in run names: base | ft
+  num_frames: 4         # clip length fed to V-JEPA 2 (image encoders use the last frame)
+  num_tokens: 64        # visual tokens per camera after the adapter (matched across encoders)
+
+data:
+  repo_id: HuggingFaceVLA/libero   # all 4 LIBERO suites, LeRobot v3 format
+  max_files: 4          # ~100 MB per parquet file; 0 = all (~37 GB)
+  camera: observation.images.image # agent-view; observation.images.image2 = wrist
+  val_fraction: 0.2
+  num_workers: 4
+
+probe:
+  batch_size: 32
+  frame_stride: 5       # subsample frames, neighbouring frames are near duplicates
+  horizon: 5            # steps ahead for the delta_eef dynamics probe
+  ridge_alpha: 10.0
+
+tiny_policy:
+  steps: 3000
+  batch_size: 32
+  lr: 3.0e-4
+  weight_decay: 0.01
+  width: 384
+  layers: 4
+  chunk: 10
+  frame_stride: 2
+  eval_every: 500
+
+vjepa_finetune:
+  steps: 4000
+  batch_size: 4         # 16 GB laptop GPU; raise to 16 on Colab A100
+  lr: 1.0e-5
+  num_frames: 16
+  frame_stride: 4
+  train_last_blocks: 6
+  num_blocks: 4         # spatial blocks masked per clip
+  block_frac: 0.15      # area of each block as a fraction of the frame
+  ema: 0.998
+  gradient_checkpointing: true
+  log_every: 50
+
+smolvla:
+  init_from: lerobot/smolvla_base
+  train_expert_only: true
+  chunk_size: 50
+  n_action_steps: 50
+  steps: 30000          # identical for every encoder (matched budget)
+  batch_size: 32
+  lr: 1.0e-4
+  weight_decay: 1.0e-10
+  warmup_steps: 1000
+  grad_clip: 10.0
+  max_episodes: null    # e.g. 200 for a quick laptop run
+  log_every: 100
+  save_every: 5000
+
+eval:
+  checkpoint: null      # runs/smolvla_<encoder>_<tag>_s<seed>/trainable.pt
+  suites: [libero_spatial, libero_object, libero_goal, libero_10]
+  n_episodes: 50        # per task
+  batch_size: 10        # parallel envs
+  videos: 4
+  camera_name_mapping: null

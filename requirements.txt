@@ -1,0 +1,14 @@
+# Python 3.10 to 3.12. Install PyTorch for your CUDA first if needed (https://pytorch.org).
+torch>=2.4,<2.11
+torchvision>=0.19
+transformers>=4.57.1,<5.0
+huggingface_hub>=0.34
+pyarrow>=16
+pillow>=10
+numpy>=1.26
+scikit-learn>=1.5
+scipy>=1.11
+pyyaml>=6
+matplotlib>=3.8
+# SmolVLA policy, LeRobot datasets and the LIBERO simulator (steps 4 and 5)
+lerobot[smolvla,libero]==0.4.4

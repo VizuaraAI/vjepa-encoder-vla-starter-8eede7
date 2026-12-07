@@ -1,0 +1,9 @@
+runs/
+__pycache__/
+*.egg-info/
+.venv/
+*.pt
+*.safetensors
+wandb/
+outputs/
+experiments/log.md.bak
